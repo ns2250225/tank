@@ -44,6 +44,17 @@ app.use(
   },
 )
 
+// Serve static frontend files in production
+const distPath = path.join(__dirname, '../dist')
+app.use(express.static(distPath))
+
+app.get('*', (req: Request, res: Response, next: NextFunction) => {
+  if (req.path.startsWith('/api')) {
+    return next()
+  }
+  res.sendFile(path.join(distPath, 'index.html'))
+})
+
 /**
  * error handler middleware
  */

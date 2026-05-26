@@ -44,7 +44,10 @@ export const useGameStore = create<GameState>((set, get) => ({
   })),
   connect: async (nickname) => {
     try {
-      const client = new Colyseus.Client('ws://localhost:3001');
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const defaultHost = `${protocol}//${window.location.host}`;
+      const serverUrl = import.meta.env.VITE_SERVER_URL || (import.meta.env.DEV ? 'ws://localhost:3001' : defaultHost);
+      const client = new Colyseus.Client(serverUrl);
       const room = await client.joinOrCreate('arena', { nickname });
       
       room.onMessage('kill', (data: { killer: string, victim: string, killerKills?: number }) => {
