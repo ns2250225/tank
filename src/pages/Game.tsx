@@ -77,6 +77,16 @@ export default function Game() {
   const hpPercent = Math.max(0, Math.min(100, (hp / maxHp) * 100));
   const expPercent = Math.min(100, (exp / (level * 100)) * 100);
 
+  const getKillMessage = (kills: number = 0) => {
+    if (kills >= 8) return "已经超神了！拜托谁去杀了他吧！击杀了";
+    if (kills >= 7) return "已经如同神一般！击杀了";
+    if (kills >= 6) return "已经主宰比赛了！击杀了";
+    if (kills >= 5) return "已经无人能挡了！击杀了";
+    if (kills >= 4) return "已经暴走了！击杀了";
+    if (kills >= 3) return "正在大杀特杀！击杀了";
+    return "击杀了";
+  };
+
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-stone-100 font-sans selection:bg-transparent">
       {/* PixiJS Container */}
@@ -100,7 +110,9 @@ export default function Game() {
                 className="bg-stone-900/80 backdrop-blur-md text-white px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 shadow-lg transition-all duration-300 ease-out"
               >
                 <span className="text-blue-400">{event.killer}</span>
-                <span className="text-stone-400">击杀了</span>
+                <span className={`text-stone-400 ${(event.killerKills && event.killerKills >= 3) ? 'text-yellow-400' : ''}`}>
+                  {getKillMessage(event.killerKills)}
+                </span>
                 <span className="text-red-400">{event.victim}</span>
               </div>
             ))}

@@ -5,6 +5,7 @@ export interface KillEvent {
   id: string;
   killer: string;
   victim: string;
+  killerKills?: number;
   timestamp: number;
 }
 
@@ -46,7 +47,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       const client = new Colyseus.Client('ws://localhost:3001');
       const room = await client.joinOrCreate('arena', { nickname });
       
-      room.onMessage('kill', (data: { killer: string, victim: string }) => {
+      room.onMessage('kill', (data: { killer: string, victim: string, killerKills?: number }) => {
         get().addKillEvent(data);
       });
       

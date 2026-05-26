@@ -177,7 +177,8 @@ export class ArenaRoom extends Room<ArenaState> {
             // Broadcast kill event
             this.broadcast('kill', {
               killer: shooter ? shooter.nickname : 'Unknown',
-              victim: player.nickname
+              victim: player.nickname,
+              killerKills: shooter ? shooter.kills + 1 : 0
             });
             
             if (shooter) {
