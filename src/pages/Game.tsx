@@ -16,6 +16,7 @@ export default function Game() {
   const [maxHp, setMaxHp] = useState(100);
   const [shield, setShield] = useState(0);
   const [multiShot, setMultiShot] = useState(1);
+  const [leaderboard, setLeaderboard] = useState<any[]>([]);
   
   useEffect(() => {
     if (!room) {
@@ -42,7 +43,20 @@ export default function Game() {
       }
     });
     
+    // Update leaderboard periodically
+    const lbInterval = setInterval(() => {
+      const players = Array.from(room.state.players.values()) as any[];
+      // Sort by level first, then exp, then kills
+      players.sort((a, b) => {
+        if (b.level !== a.level) return b.level - a.level;
+        if (b.exp !== a.exp) return b.exp - a.exp;
+        return b.kills - a.kills;
+      });
+      setLeaderboard(players.slice(0, 10));
+    }, 1000);
+    
     return () => {
+      clearInterval(lbInterval);
       engine.destroy();
     };
   }, [room, navigate]);
@@ -76,18 +90,16 @@ export default function Game() {
           <div className="w-64 bg-white/80 border-2 border-stone-200 rounded-xl p-4 pointer-events-auto backdrop-blur-sm shadow-xl">
             <h3 className="text-stone-800 font-black italic tracking-widest uppercase mb-4 text-center border-b border-stone-200 pb-2">Leaderboard</h3>
             <div className="flex flex-col gap-2">
-              <div className="flex justify-between text-blue-600 font-bold text-sm">
-                <span>1. {nickname}</span>
-                <span>0</span>
-              </div>
-              <div className="flex justify-between text-stone-500 text-sm">
-                <span>2. AI_Bot_1</span>
-                <span>0</span>
-              </div>
-              <div className="flex justify-between text-stone-500 text-sm">
-                <span>3. AI_Bot_2</span>
-                <span>0</span>
-              </div>
+              {leaderboard.map((p, idx) => (
+                <div key={p.id} className={`flex justify-between text-sm ${p.id === room.sessionId ? 'text-blue-600 font-black' : 'text-stone-600 font-bold'}`}>
+                  <span className="truncate w-32">
+                    {idx === 0 ? '👑 ' : `${idx + 1}. `}
+                    {p.nickname}
+                  </span>
+                  <span className="text-xs">Lv.{p.level} ☠{p.kills}</span>
+                </div>
+              ))}
+              {leaderboard.length === 0 && <div className="text-stone-400 text-sm text-center">等待玩家加入...</div>}
             </div>
           </div>
         </div>

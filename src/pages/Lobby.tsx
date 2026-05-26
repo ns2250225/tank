@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGameStore } from '../store/gameStore';
-import { Crosshair, Trophy, Settings, ShoppingCart } from 'lucide-react';
+import { Crosshair } from 'lucide-react';
 
 export default function Lobby() {
   const [name, setName] = useState('');
@@ -67,30 +67,6 @@ export default function Lobby() {
             {isConnecting ? '连接中...' : '开始游戏'}
           </button>
         </form>
-
-        {/* Action Buttons */}
-        <div className="flex gap-6 mt-12">
-          <button className="flex flex-col items-center gap-2 text-stone-500 hover:text-blue-600 transition-colors">
-            <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center border-2 border-stone-200 shadow-sm">
-              <Trophy className="w-5 h-5" />
-            </div>
-            <span className="text-xs font-bold uppercase tracking-wider">排行榜</span>
-          </button>
-          
-          <button className="flex flex-col items-center gap-2 text-stone-500 hover:text-blue-600 transition-colors">
-            <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center border-2 border-stone-200 shadow-sm">
-              <ShoppingCart className="w-5 h-5" />
-            </div>
-            <span className="text-xs font-bold uppercase tracking-wider">商店</span>
-          </button>
-          
-          <button className="flex flex-col items-center gap-2 text-stone-500 hover:text-blue-600 transition-colors">
-            <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center border-2 border-stone-200 shadow-sm">
-              <Settings className="w-5 h-5" />
-            </div>
-            <span className="text-xs font-bold uppercase tracking-wider">设置</span>
-          </button>
-        </div>
       </div>
     </div>
   );
