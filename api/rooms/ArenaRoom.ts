@@ -40,28 +40,36 @@ export class ArenaRoom extends Room<ArenaState> {
       if (!shooter) return;
 
       const bulletSpeed = 0.9 + shooter.level * 0.05; // speed scales with level
+      const shots = shooter.multiShot;
+      const spread = 0.15; // radians spread between bullets
 
-      // Create bullet on server
-      this.bullets.push({
-        id: Math.random().toString(36).substr(2, 9),
-        shooterId: client.sessionId,
-        x: data.x + Math.cos(data.rotation) * 40,
-        y: data.y + Math.sin(data.rotation) * 40,
-        rotation: data.rotation,
-        speed: bulletSpeed, 
-        damage: 15 + shooter.level * 5, // damage scales with level
-        lifeTime: 2000 // 2 seconds in milliseconds
-      });
+      for (let i = 0; i < shots; i++) {
+        // Calculate offset rotation if multiple shots
+        const offset = (shots > 1) ? ((i - (shots - 1) / 2)) * spread : 0;
+        const finalRotation = data.rotation + offset;
 
-      // Broadcast to other clients for rendering
-      this.broadcast('shoot', {
-        clientId: client.sessionId,
-        x: data.x,
-        y: data.y,
-        rotation: data.rotation,
-        level: shooter.level,
-        speed: bulletSpeed
-      });
+        // Create bullet on server
+        this.bullets.push({
+          id: Math.random().toString(36).substr(2, 9),
+          shooterId: client.sessionId,
+          x: data.x + Math.cos(finalRotation) * 40,
+          y: data.y + Math.sin(finalRotation) * 40,
+          rotation: finalRotation,
+          speed: bulletSpeed, 
+          damage: 15 + shooter.level * 5, // damage scales with level
+          lifeTime: 2000 // 2 seconds in milliseconds
+        });
+
+        // Broadcast to other clients for rendering
+        this.broadcast('shoot', {
+          clientId: client.sessionId,
+          x: data.x,
+          y: data.y,
+          rotation: finalRotation,
+          level: shooter.level,
+          speed: bulletSpeed
+        });
+      }
     });
     
     // Setup game loop
@@ -128,7 +136,19 @@ export class ArenaRoom extends Room<ArenaState> {
         // Tank radius ~20, bullet radius ~8 => collision radius ~28
         if (distance < 28) {
           hit = true;
-          player.hp -= bullet.damage;
+          
+          if (player.shield > 0) {
+            // Damage shield first
+            if (player.shield >= bullet.damage) {
+              player.shield -= bullet.damage;
+            } else {
+              const remainingDamage = bullet.damage - player.shield;
+              player.shield = 0;
+              player.hp -= remainingDamage;
+            }
+          } else {
+            player.hp -= bullet.damage;
+          }
           
           if (player.hp <= 0) {
             // Player death
@@ -154,6 +174,8 @@ export class ArenaRoom extends Room<ArenaState> {
             // Respawn killed player
             player.hp = 100;
             player.maxHp = 100;
+            player.shield = 0;
+            player.multiShot = 1;
             player.level = 1;
             player.exp = 0;
             player.x = Math.random() * 2000;
@@ -181,16 +203,22 @@ export class ArenaRoom extends Room<ArenaState> {
         // Tank radius ~20, resource radius ~10 => pickup radius ~30
         if (distance < 30) {
           // Pickup resource
-          player.exp += resource.value;
-          
-          // Level up check
-          const expNeeded = player.level * 100;
-          if (player.exp >= expNeeded) {
-            player.level++;
-            player.exp -= expNeeded;
-            player.maxHp += 20;
-            player.hp = player.maxHp;
-            // Optionally broadcast level up
+          if (resource.type === 'exp') {
+            player.exp += resource.value;
+            // Level up check
+            const expNeeded = player.level * 100;
+            if (player.exp >= expNeeded) {
+              player.level++;
+              player.exp -= expNeeded;
+              player.maxHp += 20;
+              player.hp = player.maxHp;
+            }
+          } else if (resource.type === 'health') {
+            player.hp = Math.min(player.maxHp, player.hp + resource.value);
+          } else if (resource.type === 'shield') {
+            player.shield = Math.min(200, player.shield + resource.value);
+          } else if (resource.type === 'multishot') {
+            player.multiShot = Math.min(5, player.multiShot + 1); // Max 5 projectiles
           }
           
           // Remove resource
@@ -206,9 +234,24 @@ export class ArenaRoom extends Room<ArenaState> {
     const id = `res_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
     const x = Math.random() * 2000;
     const y = Math.random() * 2000;
-    const value = 10;
     
-    const resource = new Resource(id, x, y, value);
+    // Determine type randomly
+    const rand = Math.random();
+    let type = 'exp';
+    let value = 10;
+    
+    if (rand > 0.95) {
+      type = 'multishot';
+      value = 1;
+    } else if (rand > 0.85) {
+      type = 'shield';
+      value = 50;
+    } else if (rand > 0.75) {
+      type = 'health';
+      value = 30;
+    }
+    
+    const resource = new Resource(id, x, y, value, type);
     this.state.resources.set(id, resource);
   }
 }

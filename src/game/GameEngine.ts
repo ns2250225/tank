@@ -175,7 +175,12 @@ export class GameEngine {
     const hpBar = new Graphics();
     hpBar.rect(-20, -25, 40, 5).fill(0x22c55e);
     
-    container.addChild(barrel, body, nameText, hpBarBg, hpBar);
+    // Shield ring
+    const shieldRing = new Graphics();
+    shieldRing.circle(0, 0, 26);
+    shieldRing.stroke({ width: 3, color: 0x3b82f6, alpha: 0 }); // Initially invisible
+    
+    container.addChild(barrel, body, nameText, hpBarBg, hpBar, shieldRing);
     container.x = playerState.x;
     container.y = playerState.y;
     container.rotation = playerState.rotation;
@@ -199,6 +204,18 @@ export class GameEngine {
         const hpPercent = Math.max(0, Math.min(1, playerState.hp / playerState.maxHp));
         hpBar.rect(-20, -25, 40 * hpPercent, 5).fill(0x22c55e);
       }
+      
+      // Update Shield ring
+      const shieldRing = container.children[5] as any;
+      if (shieldRing && shieldRing.clear) {
+        shieldRing.clear();
+        if (playerState.shield > 0) {
+          shieldRing.circle(0, 0, 26);
+          // Opacity based on shield amount, maxing out at 200
+          const alpha = Math.min(1, 0.3 + (playerState.shield / 200) * 0.7);
+          shieldRing.stroke({ width: 3, color: 0x3b82f6, alpha });
+        }
+      }
     }
   }
   
@@ -213,16 +230,34 @@ export class GameEngine {
   
   private addResource(resourceState: any, id: string) {
     const resource = new Graphics();
-    // A hexagon for resource
-    resource.poly([
-      0, -10,
-      8.6, -5,
-      8.6, 5,
-      0, 10,
-      -8.6, 5,
-      -8.6, -5
-    ]);
-    resource.fill(0xeab308);
+    
+    if (resourceState.type === 'exp') {
+      // Hexagon for exp
+      resource.poly([
+        0, -10, 8.6, -5, 8.6, 5, 0, 10, -8.6, 5, -8.6, -5
+      ]);
+      resource.fill(0xeab308); // yellow-500
+    } else if (resourceState.type === 'health') {
+      // Cross for health
+      resource.poly([
+        -4, -12, 4, -12, 4, -4, 12, -4, 12, 4, 4, 4, 4, 12, -4, 12, -4, 4, -12, 4, -12, -4, -4, -4
+      ]);
+      resource.fill(0xef4444); // red-500
+    } else if (resourceState.type === 'shield') {
+      // Diamond for shield
+      resource.poly([
+        0, -12, 10, 0, 0, 12, -10, 0
+      ]);
+      resource.fill(0x3b82f6); // blue-500
+    } else if (resourceState.type === 'multishot') {
+      // Star for multishot
+      resource.poly([
+        0, -12, 3, -4, 11, -3, 5, 2, 6, 10, 0, 6, -6, 10, -5, 2, -11, -3, -3, -4
+      ]);
+      resource.fill(0xa855f7); // purple-500
+    } else {
+      resource.circle(0, 0, 10).fill(0xeab308);
+    }
     
     resource.x = resourceState.x;
     resource.y = resourceState.y;

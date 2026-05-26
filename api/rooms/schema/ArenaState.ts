@@ -8,6 +8,8 @@ export class Player extends Schema {
   @type('number') rotation: number;
   @type('number') hp: number;
   @type('number') maxHp: number;
+  @type('number') shield: number;
+  @type('number') multiShot: number;
   @type('number') level: number;
   @type('number') exp: number;
   @type('number') kills: number;
@@ -21,6 +23,8 @@ export class Player extends Schema {
     this.rotation = 0;
     this.hp = 100;
     this.maxHp = 100;
+    this.shield = 0;
+    this.multiShot = 1;
     this.level = 1;
     this.exp = 0;
     this.kills = 0;
@@ -32,13 +36,15 @@ export class Resource extends Schema {
   @type('number') x: number;
   @type('number') y: number;
   @type('number') value: number;
+  @type('string') type: string; // 'exp', 'health', 'shield', 'multishot'
   
-  constructor(id: string, x: number, y: number, value: number) {
+  constructor(id: string, x: number, y: number, value: number, type: string = 'exp') {
     super();
     this.id = id;
     this.x = x;
     this.y = y;
     this.value = value;
+    this.type = type;
   }
 }
 

@@ -14,6 +14,8 @@ export default function Game() {
   const [exp, setExp] = useState(0);
   const [hp, setHp] = useState(100);
   const [maxHp, setMaxHp] = useState(100);
+  const [shield, setShield] = useState(0);
+  const [multiShot, setMultiShot] = useState(1);
   
   useEffect(() => {
     if (!room) {
@@ -34,6 +36,8 @@ export default function Game() {
           setExp(player.exp);
           setHp(player.hp);
           setMaxHp(player.maxHp);
+          setShield(player.shield);
+          setMultiShot(player.multiShot);
         });
       }
     });
@@ -114,6 +118,26 @@ export default function Game() {
                   <div className="h-full bg-yellow-400 transition-all duration-300" style={{ width: `${expPercent}%` }} />
                 </div>
               </div>
+              
+              {shield > 0 && (
+                <div className="flex flex-col gap-1 w-64 mt-2">
+                  <div className="flex justify-between text-xs font-bold text-blue-500 uppercase">
+                    <span>SHIELD</span>
+                    <span>{Math.floor(shield)} / 200</span>
+                  </div>
+                  <div className="h-2 bg-stone-200 rounded-full overflow-hidden">
+                    <div className="h-full bg-blue-500 transition-all duration-300" style={{ width: `${Math.min(100, (shield / 200) * 100)}%` }} />
+                  </div>
+                </div>
+              )}
+              
+              {multiShot > 1 && (
+                <div className="flex items-center gap-2 mt-2">
+                  <div className="px-2 py-1 bg-purple-100 border border-purple-200 text-purple-600 font-bold text-xs rounded uppercase tracking-wider">
+                    Multi-Shot x{multiShot}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
           
