@@ -1,11 +1,21 @@
 import { create } from 'zustand';
 import * as Colyseus from 'colyseus.js';
 
+export interface KillEvent {
+  id: string;
+  killer: string;
+  victim: string;
+  timestamp: number;
+}
+
 interface GameState {
   client: Colyseus.Client | null;
   room: Colyseus.Room | null;
   nickname: string;
+  killFeed: KillEvent[];
   setNickname: (name: string) => void;
+  addKillEvent: (event: Omit<KillEvent, 'id' | 'timestamp'>) => void;
+  removeKillEvent: (id: string) => void;
   connect: (nickname: string) => Promise<void>;
   disconnect: () => void;
 }
@@ -14,11 +24,31 @@ export const useGameStore = create<GameState>((set, get) => ({
   client: null,
   room: null,
   nickname: '',
+  killFeed: [],
   setNickname: (name) => set({ nickname: name }),
+  addKillEvent: (event) => {
+    const id = Math.random().toString(36).substr(2, 9);
+    const newEvent = { ...event, id, timestamp: Date.now() };
+    set((state) => ({
+      killFeed: [newEvent, ...state.killFeed].slice(0, 5) // Keep last 5
+    }));
+    
+    // Auto remove after 3 seconds
+    setTimeout(() => {
+      get().removeKillEvent(id);
+    }, 3000);
+  },
+  removeKillEvent: (id) => set((state) => ({
+    killFeed: state.killFeed.filter((e) => e.id !== id)
+  })),
   connect: async (nickname) => {
     try {
       const client = new Colyseus.Client('ws://localhost:3001');
       const room = await client.joinOrCreate('arena', { nickname });
+      
+      room.onMessage('kill', (data: { killer: string, victim: string }) => {
+        get().addKillEvent(data);
+      });
       
       set({ client, room, nickname });
       

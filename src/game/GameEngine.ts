@@ -133,7 +133,7 @@ export class GameEngine {
     });
     
     this.room.onMessage('shoot', (data) => {
-      this.createBullet(data.x, data.y, data.rotation, data.level || 1, data.speed || 0.9);
+      this.createBullet(data.x, data.y, data.rotation, data.level || 1, data.speed || 0.9, data.clientId);
     });
   }
   
@@ -275,7 +275,7 @@ export class GameEngine {
     }
   }
   
-  private createBullet(x: number, y: number, rotation: number, level: number, speedMs: number) {
+  private createBullet(x: number, y: number, rotation: number, level: number, speedMs: number, shooterId: string) {
     const bullet = new Graphics();
     
     // Dynamic bullet appearance based on level
@@ -331,8 +331,19 @@ export class GameEngine {
       bullet.x += Math.cos(rotation) * speed;
       bullet.y += Math.sin(rotation) * speed;
       
-      // Remove if out of bounds (naive check)
-      if (bullet.x < 0 || bullet.x > 2000 || bullet.y < 0 || bullet.y > 2000) {
+      let hit = false;
+      for (const [id, player] of this.players.entries()) {
+        if (id === shooterId) continue;
+        const dx = player.x - bullet.x;
+        const dy = player.y - bullet.y;
+        if (Math.hypot(dx, dy) < 28) {
+          hit = true;
+          break;
+        }
+      }
+      
+      // Remove if out of bounds (naive check) or hit player
+      if (hit || bullet.x < 0 || bullet.x > 2000 || bullet.y < 0 || bullet.y > 2000) {
         this.app.ticker.remove(tick);
         this.world.removeChild(bullet);
         bullet.destroy();

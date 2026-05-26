@@ -153,6 +153,13 @@ export class ArenaRoom extends Room<ArenaState> {
           if (player.hp <= 0) {
             // Player death
             const shooter = this.state.players.get(bullet.shooterId);
+            
+            // Broadcast kill event
+            this.broadcast('kill', {
+              killer: shooter ? shooter.nickname : 'Unknown',
+              victim: player.nickname
+            });
+            
             if (shooter) {
               shooter.kills++;
               shooter.exp += player.level * 50; // Give exp for kill

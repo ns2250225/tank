@@ -7,7 +7,7 @@ import { Minimap } from '../components/Minimap';
 
 export default function Game() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const { room, disconnect, nickname } = useGameStore();
+  const { room, disconnect, nickname, killFeed } = useGameStore();
   const navigate = useNavigate();
   
   const [level, setLevel] = useState(1);
@@ -86,6 +86,20 @@ export default function Game() {
             <Minimap room={room} />
           </div>
           
+          {/* Kill Feed (Top Center) */}
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 flex flex-col gap-2 pointer-events-none z-50">
+            {killFeed.map((event) => (
+              <div 
+                key={event.id} 
+                className="bg-stone-900/80 backdrop-blur-md text-white px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 shadow-lg transition-all duration-300 ease-out"
+              >
+                <span className="text-blue-400">{event.killer}</span>
+                <span className="text-stone-400">击杀了</span>
+                <span className="text-red-400">{event.victim}</span>
+              </div>
+            ))}
+          </div>
+
           {/* Leaderboard */}
           <div className="w-64 bg-white/80 border-2 border-stone-200 rounded-xl p-4 pointer-events-auto backdrop-blur-sm shadow-xl">
             <h3 className="text-stone-800 font-black italic tracking-widest uppercase mb-4 text-center border-b border-stone-200 pb-2">Leaderboard</h3>
