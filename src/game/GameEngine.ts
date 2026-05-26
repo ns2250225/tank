@@ -133,7 +133,7 @@ export class GameEngine {
     });
     
     this.room.onMessage('shoot', (data) => {
-      this.createBullet(data.x, data.y, data.rotation, data.level || 1, data.speed || 0.9, data.clientId);
+      this.createBullet(data.x, data.y, data.rotation, data.level || 1, data.speed || 0.9, data.clientId, data.sizeMultiplier || 1);
     });
   }
   
@@ -255,6 +255,15 @@ export class GameEngine {
         0, -12, 3, -4, 11, -3, 5, 2, 6, 10, 0, 6, -6, 10, -5, 2, -11, -3, -3, -4
       ]);
       resource.fill(0xa855f7); // purple-500
+    } else if (resourceState.type === 'bullet_size') {
+      // Large circle
+      resource.circle(0, 0, 12).fill(0xf97316); // orange-500
+    } else if (resourceState.type === 'attack_speed') {
+      // Triangle pointing up
+      resource.poly([0, -12, 10, 6, -10, 6]).fill(0x14b8a6); // teal-500
+    } else if (resourceState.type === 'move_speed') {
+      // Bolt / Lightning shape approximation (or just a fast-forward double triangle)
+      resource.poly([-5, -10, 5, -10, 5, -2, 12, -2, -2, 12, -2, 4, -12, 4]).fill(0x06b6d4); // cyan-500
     } else {
       resource.circle(0, 0, 10).fill(0xeab308);
     }
@@ -275,11 +284,11 @@ export class GameEngine {
     }
   }
   
-  private createBullet(x: number, y: number, rotation: number, level: number, speedMs: number, shooterId: string) {
+  private createBullet(x: number, y: number, rotation: number, level: number, speedMs: number, shooterId: string, sizeMultiplier: number = 1) {
     const bullet = new Graphics();
     
     // Dynamic bullet appearance based on level
-    const size = Math.min(25, 6 + level * 2);
+    const size = Math.min(25, 6 + level * 2) * sizeMultiplier;
     const colors = [0xef4444, 0xf97316, 0xeab308, 0x22c55e, 0x14b8a6, 0x3b82f6, 0x8b5cf6, 0xd946ef, 0xf43f5e];
     const color = colors[Math.min(level - 1, colors.length - 1)];
 
@@ -336,7 +345,7 @@ export class GameEngine {
         if (id === shooterId) continue;
         const dx = player.x - bullet.x;
         const dy = player.y - bullet.y;
-        if (Math.hypot(dx, dy) < 28) {
+        if (Math.hypot(dx, dy) < 20 + 8 * sizeMultiplier) {
           hit = true;
           break;
         }
@@ -394,7 +403,8 @@ export class GameEngine {
       
       let dx = 0;
       let dy = 0;
-      const speed = 5;
+      const baseSpeed = 5;
+      const speed = baseSpeed * (myPlayer.speedMultiplier || 1);
       
       if (keys['keyw'] || keys['arrowup']) dy -= speed;
       if (keys['keys'] || keys['arrowdown']) dy += speed;
@@ -418,7 +428,10 @@ export class GameEngine {
         this.room.send('move', { x: newX, y: newY, rotation });
       }
       
-      if (isMouseDown && Date.now() - lastShootTime > 200) {
+      const baseCooldown = 200;
+      const cooldown = baseCooldown / (myPlayer.attackSpeedMultiplier || 1);
+      
+      if (isMouseDown && Date.now() - lastShootTime > cooldown) {
         this.room.send('shoot', { x: myPlayer.x, y: myPlayer.y, rotation });
         lastShootTime = Date.now();
       }

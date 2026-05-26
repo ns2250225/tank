@@ -13,6 +13,9 @@ export class Player extends Schema {
   @type('number') level: number;
   @type('number') exp: number;
   @type('number') kills: number;
+  @type('number') bulletSizeMultiplier: number;
+  @type('number') attackSpeedMultiplier: number;
+  @type('number') speedMultiplier: number;
   
   constructor(id: string, nickname: string, x: number, y: number) {
     super();
@@ -28,6 +31,9 @@ export class Player extends Schema {
     this.level = 1;
     this.exp = 0;
     this.kills = 0;
+    this.bulletSizeMultiplier = 1;
+    this.attackSpeedMultiplier = 1;
+    this.speedMultiplier = 1;
   }
 }
 

@@ -28,8 +28,8 @@ export function Minimap({ room }: MinimapProps) {
       let topPlayerId = '';
       let maxScore = -1;
       room.state.players.forEach((player: any, sessionId: string) => {
-        // Score logic: level is primary, exp is secondary
-        const score = player.level * 100000 + player.exp;
+        // Score logic: kills is primary, level is secondary, exp is tertiary
+        const score = player.kills * 10000000 + player.level * 100000 + player.exp;
         if (score > maxScore) {
           maxScore = score;
           topPlayerId = sessionId;

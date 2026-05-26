@@ -56,7 +56,7 @@ export class ArenaRoom extends Room<ArenaState> {
           y: data.y + Math.sin(finalRotation) * 40,
           rotation: finalRotation,
           speed: bulletSpeed, 
-          damage: 15 + shooter.level * 5, // damage scales with level
+          damage: (15 + shooter.level * 5) * shooter.bulletSizeMultiplier, // damage scales with level and size
           lifeTime: 2000 // 2 seconds in milliseconds
         });
 
@@ -67,7 +67,8 @@ export class ArenaRoom extends Room<ArenaState> {
           y: data.y,
           rotation: finalRotation,
           level: shooter.level,
-          speed: bulletSpeed
+          speed: bulletSpeed,
+          sizeMultiplier: shooter.bulletSizeMultiplier
         });
       }
     });
@@ -77,6 +78,21 @@ export class ArenaRoom extends Room<ArenaState> {
     
     // Spawn resources periodically
     this.resourceInterval = setInterval(() => this.spawnResource(), 3000);
+    
+    // Periodically refresh all map resources (every 30 seconds)
+    setInterval(() => {
+      // Clear non-drop resources
+      const keys = Array.from(this.state.resources.keys());
+      for (const key of keys) {
+        if (!key.startsWith('drop_')) {
+          this.state.resources.delete(key);
+        }
+      }
+      // Respawn fresh batch
+      for (let i = 0; i < 50; i++) {
+        this.spawnResource();
+      }
+    }, 30000);
     
     // Initial resources
     for (let i = 0; i < 50; i++) {
@@ -133,8 +149,12 @@ export class ArenaRoom extends Room<ArenaState> {
         const dy = player.y - bullet.y;
         const distance = Math.hypot(dx, dy);
         
-        // Tank radius ~20, bullet radius ~8 => collision radius ~28
-        if (distance < 28) {
+        // Find shooter to get their current size multiplier, or default to 1 if disconnected
+        const shooter = this.state.players.get(bullet.shooterId);
+        const bulletRadius = 8 * (shooter ? shooter.bulletSizeMultiplier : 1);
+        
+        // Tank radius ~20, dynamic bullet radius => collision radius
+        if (distance < 20 + bulletRadius) {
           hit = true;
           
           if (player.shield > 0) {
@@ -185,6 +205,9 @@ export class ArenaRoom extends Room<ArenaState> {
             player.multiShot = 1;
             player.level = 1;
             player.exp = 0;
+            player.bulletSizeMultiplier = 1;
+            player.attackSpeedMultiplier = 1;
+            player.speedMultiplier = 1;
             player.x = Math.random() * 2000;
             player.y = Math.random() * 2000;
           }
@@ -226,6 +249,12 @@ export class ArenaRoom extends Room<ArenaState> {
             player.shield = Math.min(200, player.shield + resource.value);
           } else if (resource.type === 'multishot') {
             player.multiShot = Math.min(5, player.multiShot + 1); // Max 5 projectiles
+          } else if (resource.type === 'bullet_size') {
+            player.bulletSizeMultiplier = Math.min(3, player.bulletSizeMultiplier + 0.5); // Max 3x size
+          } else if (resource.type === 'attack_speed') {
+            player.attackSpeedMultiplier = Math.min(3, player.attackSpeedMultiplier + 0.5); // Max 3x speed
+          } else if (resource.type === 'move_speed') {
+            player.speedMultiplier = Math.min(2, player.speedMultiplier + 0.2); // Max 2x move speed
           }
           
           // Remove resource
@@ -250,10 +279,19 @@ export class ArenaRoom extends Room<ArenaState> {
     if (rand > 0.95) {
       type = 'multishot';
       value = 1;
+    } else if (rand > 0.90) {
+      type = 'bullet_size';
+      value = 1;
     } else if (rand > 0.85) {
+      type = 'attack_speed';
+      value = 1;
+    } else if (rand > 0.80) {
+      type = 'move_speed';
+      value = 1;
+    } else if (rand > 0.70) {
       type = 'shield';
       value = 50;
-    } else if (rand > 0.75) {
+    } else if (rand > 0.60) {
       type = 'health';
       value = 30;
     }

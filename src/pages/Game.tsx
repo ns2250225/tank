@@ -16,6 +16,9 @@ export default function Game() {
   const [maxHp, setMaxHp] = useState(100);
   const [shield, setShield] = useState(0);
   const [multiShot, setMultiShot] = useState(1);
+  const [bulletSizeMultiplier, setBulletSizeMultiplier] = useState(1);
+  const [attackSpeedMultiplier, setAttackSpeedMultiplier] = useState(1);
+  const [speedMultiplier, setSpeedMultiplier] = useState(1);
   const [leaderboard, setLeaderboard] = useState<any[]>([]);
   
   useEffect(() => {
@@ -39,6 +42,9 @@ export default function Game() {
           setMaxHp(player.maxHp);
           setShield(player.shield);
           setMultiShot(player.multiShot);
+          setBulletSizeMultiplier(player.bulletSizeMultiplier);
+          setAttackSpeedMultiplier(player.attackSpeedMultiplier);
+          setSpeedMultiplier(player.speedMultiplier);
         });
       }
     });
@@ -46,11 +52,11 @@ export default function Game() {
     // Update leaderboard periodically
     const lbInterval = setInterval(() => {
       const players = Array.from(room.state.players.values()) as any[];
-      // Sort by level first, then exp, then kills
+      // Sort by kills first, then level, then exp
       players.sort((a, b) => {
+        if (b.kills !== a.kills) return b.kills - a.kills;
         if (b.level !== a.level) return b.level - a.level;
-        if (b.exp !== a.exp) return b.exp - a.exp;
-        return b.kills - a.kills;
+        return b.exp - a.exp;
       });
       setLeaderboard(players.slice(0, 10));
     }, 1000);
@@ -157,13 +163,28 @@ export default function Game() {
                 </div>
               )}
               
-              {multiShot > 1 && (
-                <div className="flex items-center gap-2 mt-2">
+              <div className="flex flex-wrap gap-2 mt-2 max-w-[256px]">
+                {multiShot > 1 && (
                   <div className="px-2 py-1 bg-purple-100 border border-purple-200 text-purple-600 font-bold text-xs rounded uppercase tracking-wider">
                     Multi-Shot x{multiShot}
                   </div>
-                </div>
-              )}
+                )}
+                {bulletSizeMultiplier > 1 && (
+                  <div className="px-2 py-1 bg-orange-100 border border-orange-200 text-orange-600 font-bold text-xs rounded uppercase tracking-wider">
+                    Size x{bulletSizeMultiplier.toFixed(1)}
+                  </div>
+                )}
+                {attackSpeedMultiplier > 1 && (
+                  <div className="px-2 py-1 bg-teal-100 border border-teal-200 text-teal-600 font-bold text-xs rounded uppercase tracking-wider">
+                    ATK SPD x{attackSpeedMultiplier.toFixed(1)}
+                  </div>
+                )}
+                {speedMultiplier > 1 && (
+                  <div className="px-2 py-1 bg-cyan-100 border border-cyan-200 text-cyan-600 font-bold text-xs rounded uppercase tracking-wider">
+                    Move SPD x{speedMultiplier.toFixed(1)}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
           
